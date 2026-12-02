@@ -36,7 +36,7 @@ async function load(){
   const r=await fetch('data/archivo.json',{cache:'no-store'});if(!r.ok)throw new Error();
   const d=await r.json(),x=(d.records||[]).find(v=>v.expediente===id&&v.publicado===true);
   if(!x){el.innerHTML='<div class="archive-empty"><h1>EXPEDIENTE NO DISPONIBLE.</h1><p>El registro puede estar en revisión o fuera del archivo público.</p><p><a href="archivo.html">Volver al archivo.</a></p></div>';return}
-  const title=x.titulo||x.tecnica||'INTERVENCIÓN URBANA',img=x.imagen?`<img class="record-image" src="${esc(x.imagen)}" alt="${esc(title)}">`:'';
+  const title=x.titulo||x.tecnica||'INTERVENCIÓN URBANA',img=x.imagen?`<img class="record-image" src="${esc(String(x.imagen).replace(/archive\/(5a-\d{6})\.\w+$/,'archive/web/$1.webp'))}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${esc(x.imagen)}'}" alt="${esc(title)}">`:'';
   const status=esc(x.estado||'DESCONOCIDO');
   const publicRows=(d.records||[]).filter(v=>v.publicado===true&&/^5a-\d{6}$/.test(String(v.expediente||''))).sort((a,b)=>a.expediente.localeCompare(b.expediente,'es',{numeric:true}));
   const pos=publicRows.findIndex(v=>v.expediente===x.expediente), prev=pos>0?publicRows[pos-1]:null, next=pos>=0&&pos<publicRows.length-1?publicRows[pos+1]:null;
