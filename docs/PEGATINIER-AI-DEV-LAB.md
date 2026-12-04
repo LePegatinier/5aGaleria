@@ -1,0 +1,42 @@
+# Pegatinier AI Dev Lab
+
+## Propósito
+
+Capa de revisión y control de calidad para 5a Galeria. No publica cambios ni modifica la sincronización con Notion.
+
+## Componentes
+
+- **CodeRabbit**: revisión de Pull Requests según `.coderabbit.yaml`.
+- **GitHub Actions**: comprobación de integridad del índice público y de las imágenes referenciadas.
+- **CodeQL**: análisis de seguridad, pendiente de activación en una fase posterior.
+- **Aprobación humana**: requisito para cualquier integración en `main` y publicación.
+
+## Límites operativos
+
+- No modificar secretos, variables de entorno ni credenciales.
+- No modificar `.github/workflows/sync-notion.yml`.
+- No ejecutar despliegues ni publicar directamente en producción.
+- No fusionar Pull Requests automáticamente.
+- No convertir datos ausentes en valores inventados.
+- Las coordenadas son necesarias para representar un expediente en el Mapa, no para pertenecer al Archivo.
+- StrataScore solo puede calcularse con las cinco variables informadas.
+
+## Flujo de trabajo
+
+1. Crear una rama para cada cambio.
+2. Abrir un Pull Request contra `main`.
+3. Ejecutar los controles automáticos.
+4. Solicitar revisión de CodeRabbit.
+5. Examinar los hallazgos y resolver los relevantes.
+6. Esperar aprobación humana antes de fusionar.
+
+## Activación de CodeRabbit
+
+1. Instalar la aplicación desde https://www.coderabbit.ai/oss.
+2. Autorizar únicamente el repositorio `LePegatinier/5aGaleria`.
+3. Comprobar que la aplicación lee la configuración de `.coderabbit.yaml`.
+4. En Pull Requests de prueba, comprobar la revisión automática o solicitarla con `@coderabbitai review`.
+
+## Alcance actual
+
+La comprobación de integridad valida JSON, identificadores únicos, imágenes de expedientes publicados y matrices StrataScore cuando existe un índice. No sustituye una auditoría funcional completa ni valida el estado remoto de Notion o Vercel.
