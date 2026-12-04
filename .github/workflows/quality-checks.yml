@@ -113,10 +113,10 @@ jobs:
           }
 
           if (warnings.length) {
-            console.warn('Incidencias preexistentes o revisión manual pendiente:\\n' + warnings.join('\\n'));
+            console.warn('Incidencias preexistentes o revisión manual pendiente:\\n' + warnings.join(' | '));
           }
           if (errors.length) {
-            console.error(errors.join('\\n'));
+            console.error(errors.join(' | '));
             process.exit(1);
           }
 
