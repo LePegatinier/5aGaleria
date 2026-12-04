@@ -140,3 +140,23 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: /language:javascript-typescript
+
+  zizmor:
+    name: GitHub Actions workflow security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Audit workflow security
+        uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3
+        with:
+          advanced-security: false
+          annotations: true
+          persona: regular
+          version: v1.33.1
