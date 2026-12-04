@@ -8,7 +8,7 @@ Capa de revisión y control de calidad para 5a Galeria. No publica cambios ni mo
 
 - **CodeRabbit**: revisión de Pull Requests según `.coderabbit.yaml`.
 - **GitHub Actions**: comprobación de integridad del índice público y de las imágenes referenciadas.
-- **CodeQL**: análisis de seguridad, pendiente de activación en una fase posterior.
+- **CodeQL**: análisis estático de seguridad para JavaScript/TypeScript mediante GitHub Actions.
 - **Aprobación humana**: requisito para cualquier integración en `main` y publicación.
 
 ## Límites operativos
@@ -39,4 +39,4 @@ Capa de revisión y control de calidad para 5a Galeria. No publica cambios ni mo
 
 ## Alcance actual
 
-La comprobación de integridad valida JSON, identificadores únicos, imágenes de expedientes publicados y matrices StrataScore cuando existe un índice. No sustituye una auditoría funcional completa ni valida el estado remoto de Notion o Vercel.
+La comprobación de integridad valida JSON, identificadores únicos e imágenes de expedientes publicados. En StrataScore, las matrices incompletas preexistentes se notifican como advertencias; si una PR introduce o modifica un registro con índice y matriz incompleta, el control falla. No sustituye una auditoría funcional completa ni valida el estado remoto de Notion o Vercel.\n\n## Incidencia preexistente detectada\n\nEn la revisión inicial del índice de producción, el expediente `5a-000032` presenta `strata_index = 0` con `strata_origen` vacío. Se conserva sin modificar. El control lo comunica como advertencia mientras no cambie; cualquier modificación futura de ese registro deberá completar o retirar el índice de acuerdo con la evidencia del expediente.
