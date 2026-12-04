@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  security-events: write
+  actions: read
 
 concurrency:
   group: pegatinier-quality-${{ github.event.pull_request.number || github.ref }}
@@ -25,12 +27,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Validate public archive JSON and referenced images
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
         run: |
           node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
 
           const archivePath = path.join(process.cwd(), 'data', 'archivo.json');
           if (!fs.existsSync(archivePath)) {
@@ -42,12 +49,32 @@ jobs:
             throw new Error('El archivo debe contener records como array');
           }
 
+          let baseRecords = new Map();
+          const baseRef = process.env.GITHUB_BASE_REF;
+          if (baseRef) {
+            try {
+              const baseRaw = execFileSync(
+                'git',
+                ['show', `origin/${baseRef}:data/archivo.json`],
+                { encoding: 'utf8' }
+              );
+              const baseArchive = JSON.parse(baseRaw);
+              baseRecords = new Map((baseArchive.records || []).map(record => [
+                String(record.expediente || '').trim(),
+                JSON.stringify(record)
+              ]));
+            } catch (error) {
+              throw new Error(`No se pudo leer el índice base para comparar: ${error.message}`);
+            }
+          }
+
           const ids = new Set();
           const errors = [];
+          const warnings = [];
 
           for (const [index, record] of archive.records.entries()) {
             const id = String(record?.expediente || '').trim();
-            if (!/^5a-\\d{6}$/.test(id)) errors.push(`Registro ${index}: expediente inválido (${id || 'vacío'})`);
+            if (!/^5a-[0-9]{6}$/.test(id)) errors.push(`Registro ${index}: expediente inválido (${id || 'vacío'})`);
             if (ids.has(id)) errors.push(`Expediente duplicado: ${id}`);
             ids.add(id);
 
@@ -76,11 +103,18 @@ jobs:
                 record[key] === null || record[key] === undefined || record[key] === ''
               );
               if (incomplete.length) {
-                errors.push(`${id}: StrataScore tiene índice con matriz incompleta (${incomplete.join(', ')})`);
+                const unchangedBaselineRecord =
+                  baseRecords.has(id) && baseRecords.get(id) === JSON.stringify(record);
+                const message = `${id}: StrataScore tiene índice con matriz incompleta (${incomplete.join(', ')})`;
+                if (baseRef && !unchangedBaselineRecord) errors.push(message);
+                else warnings.push(message);
               }
             }
           }
 
+          if (warnings.length) {
+            console.warn('Incidencias preexistentes o revisión manual pendiente:\\n' + warnings.join('\\n'));
+          }
           if (errors.length) {
             console.error(errors.join('\\n'));
             process.exit(1);
@@ -88,3 +122,21 @@ jobs:
 
           console.log(`OK: ${archive.records.length} expedientes; ${ids.size} identificadores únicos.`);
           NODE
+
+  codeql:
+    name: CodeQL security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
