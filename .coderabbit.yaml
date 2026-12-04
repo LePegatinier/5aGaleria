@@ -1,0 +1,59 @@
+# Pegatinier AI Dev Lab — revisión automática, sin permisos de publicación.
+# Documentación: https://docs.coderabbit.ai/reference/configuration/
+
+language: es-ES
+enable_free_tier: true
+tone_instructions: >
+  Escribe en español claro y conciso. Prioriza errores reproducibles,
+  integridad de datos, seguridad, accesibilidad y regresiones funcionales.
+  Para cada hallazgo indica archivo, línea, escenario de fallo e impacto.
+  No propongas cambios estéticos sin impacto funcional.
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: true
+  path_filters:
+    - "!assets/**"
+    - "!*.pdf"
+  path_instructions:
+    - path: "data/archivo.json"
+      instructions: >
+        Trata este archivo como índice público generado desde el Archivo Maestro.
+        No sugieras inventar, completar ni normalizar datos curatoriales.
+        Los expedientes usan identificadores canónicos 5a-000001.
+        Un expediente puede pertenecer al Archivo sin coordenadas; las coordenadas
+        solo condicionan su representación en el Mapa. No conviertas matrices
+        StrataScore incompletas en ceros ni calcules puntuaciones sin cinco
+        variables realmente informadas. Respeta estado PÚBLICO y publicado=true.
+    - path: ".github/workflows/sync-notion.yml"
+      instructions: >
+        Este workflow mantiene la sincronización Notion → GitHub. Examina con
+        especial cuidado cambios de permisos, disparadores, frecuencia, filtros,
+        rutas de salida y manejo de errores. Nunca propongas imprimir, registrar
+        ni exponer secretos o valores de credenciales. No alteres su comportamiento
+        por conveniencia sin justificar el impacto operativo.
+    - path: "api/notion-webhook.js"
+      instructions: >
+        Revisa autenticación, validación de entradas, exposición de secretos,
+        manejo de errores y efectos sobre el Archivo Maestro. Nunca incluyas
+        tokens ni datos personales en logs o respuestas públicas.
+    - path: "**/*.html"
+      instructions: >
+        Comprueba enlaces y recursos locales, metadatos SEO, accesibilidad,
+        estructura semántica y comportamiento responsive. Conserva la identidad
+        visual y la arquitectura existente; evita rediseños no solicitados.
+    - path: "**/*.js"
+      instructions: >
+        Prioriza errores de ejecución, compatibilidad de navegador, validación
+        de datos, XSS, rutas de recursos y regresiones. No cambies contratos
+        de datos usados por Archivo, Mapa, Expediente o StrataScore sin evidencia.
+
+chat:
+  auto_reply: true
