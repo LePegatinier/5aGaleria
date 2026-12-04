@@ -1,0 +1,162 @@
+name: Pegatinier AI Dev Lab - Quality checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: pegatinier-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive-integrity:
+    name: Archive data integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate public archive JSON and referenced images
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+
+          const archivePath = path.join(process.cwd(), 'data', 'archivo.json');
+          if (!fs.existsSync(archivePath)) {
+            throw new Error('No existe data/archivo.json');
+          }
+
+          const archive = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
+          if (!archive || !Array.isArray(archive.records)) {
+            throw new Error('El archivo debe contener records como array');
+          }
+
+          let baseRecords = new Map();
+          const baseRef = process.env.GITHUB_BASE_REF;
+          if (baseRef) {
+            try {
+              const baseRaw = execFileSync(
+                'git',
+                ['show', `origin/${baseRef}:data/archivo.json`],
+                { encoding: 'utf8' }
+              );
+              const baseArchive = JSON.parse(baseRaw);
+              baseRecords = new Map((baseArchive.records || []).map(record => [
+                String(record.expediente || '').trim(),
+                JSON.stringify(record)
+              ]));
+            } catch (error) {
+              throw new Error(`No se pudo leer el índice base para comparar: ${error.message}`);
+            }
+          }
+
+          const ids = new Set();
+          const errors = [];
+          const warnings = [];
+
+          for (const [index, record] of archive.records.entries()) {
+            const id = String(record?.expediente || '').trim();
+            if (!/^5a-[0-9]{6}$/.test(id)) errors.push(`Registro ${index}: expediente inválido (${id || 'vacío'})`);
+            if (ids.has(id)) errors.push(`Expediente duplicado: ${id}`);
+            ids.add(id);
+
+            if (record?.publicado === true) {
+              const image = String(record.imagen || '').trim();
+              if (!image) {
+                errors.push(`${id}: expediente publicado sin imagen`);
+              } else {
+                const resolved = path.resolve(process.cwd(), image);
+                const root = process.cwd() + path.sep;
+                if (!resolved.startsWith(root) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+                  errors.push(`${id}: imagen inexistente o ruta no permitida (${image})`);
+                }
+              }
+            }
+
+            if (record?.strata_index !== null && record?.strata_index !== undefined) {
+              const dimensions = [
+                'strata_origen',
+                'strata_mediacion',
+                'strata_soporte',
+                'strata_autonomia',
+                'strata_artwash'
+              ];
+              const incomplete = dimensions.filter(key =>
+                record[key] === null || record[key] === undefined || record[key] === ''
+              );
+              if (incomplete.length) {
+                const unchangedBaselineRecord =
+                  baseRecords.has(id) && baseRecords.get(id) === JSON.stringify(record);
+                const message = `${id}: StrataScore tiene índice con matriz incompleta (${incomplete.join(', ')})`;
+                if (baseRef && !unchangedBaselineRecord) errors.push(message);
+                else warnings.push(message);
+              }
+            }
+          }
+
+          if (warnings.length) {
+            console.warn('Incidencias preexistentes o revisión manual pendiente:\\n' + warnings.join(' | '));
+          }
+          if (errors.length) {
+            console.error(errors.join(' | '));
+            process.exit(1);
+          }
+
+          console.log(`OK: ${archive.records.length} expedientes; ${ids.size} identificadores únicos.`);
+          NODE
+
+  codeql:
+    name: CodeQL security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
+
+  zizmor:
+    name: GitHub Actions workflow security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Audit workflow security
+        uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3
+        with:
+          advanced-security: false
+          annotations: true
+          persona: regular
+          version: v1.33.1
