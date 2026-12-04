@@ -1,4 +1,4 @@
-name: Pegatinier AI Dev Lab · Quality checks
+name: Pegatinier AI Dev Lab - Quality checks
 
 on:
   pull_request:
@@ -27,63 +27,64 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate public archive JSON and referenced images
-        run: node --input-type=commonjs <<'NODE'
-        const fs = require('node:fs');
-        const path = require('node:path');
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
 
-        const archivePath = path.join(process.cwd(), 'data', 'archivo.json');
-        if (!fs.existsSync(archivePath)) {
-          throw new Error('No existe data/archivo.json');
-        }
+          const archivePath = path.join(process.cwd(), 'data', 'archivo.json');
+          if (!fs.existsSync(archivePath)) {
+            throw new Error('No existe data/archivo.json');
+          }
 
-        const archive = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
-        if (!archive || !Array.isArray(archive.records)) {
-          throw new Error('El archivo debe contener records como array');
-        }
+          const archive = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
+          if (!archive || !Array.isArray(archive.records)) {
+            throw new Error('El archivo debe contener records como array');
+          }
 
-        const ids = new Set();
-        const errors = [];
+          const ids = new Set();
+          const errors = [];
 
-        for (const [index, record] of archive.records.entries()) {
-          const id = String(record?.expediente || '').trim();
-          if (!/^5a-\d{6}$/.test(id)) errors.push(`Registro ${index}: expediente inválido (${id || 'vacío'})`);
-          if (ids.has(id)) errors.push(`Expediente duplicado: ${id}`);
-          ids.add(id);
+          for (const [index, record] of archive.records.entries()) {
+            const id = String(record?.expediente || '').trim();
+            if (!/^5a-\\d{6}$/.test(id)) errors.push(`Registro ${index}: expediente inválido (${id || 'vacío'})`);
+            if (ids.has(id)) errors.push(`Expediente duplicado: ${id}`);
+            ids.add(id);
 
-          if (record?.publicado === true) {
-            const image = String(record.imagen || '').trim();
-            if (!image) {
-              errors.push(`${id}: expediente publicado sin imagen`);
-            } else {
-              const resolved = path.resolve(process.cwd(), image);
-              const root = process.cwd() + path.sep;
-              if (!resolved.startsWith(root) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-                errors.push(`${id}: imagen inexistente o ruta no permitida (${image})`);
+            if (record?.publicado === true) {
+              const image = String(record.imagen || '').trim();
+              if (!image) {
+                errors.push(`${id}: expediente publicado sin imagen`);
+              } else {
+                const resolved = path.resolve(process.cwd(), image);
+                const root = process.cwd() + path.sep;
+                if (!resolved.startsWith(root) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+                  errors.push(`${id}: imagen inexistente o ruta no permitida (${image})`);
+                }
+              }
+            }
+
+            if (record?.strata_index !== null && record?.strata_index !== undefined) {
+              const dimensions = [
+                'strata_origen',
+                'strata_mediacion',
+                'strata_soporte',
+                'strata_autonomia',
+                'strata_artwash'
+              ];
+              const incomplete = dimensions.filter(key =>
+                record[key] === null || record[key] === undefined || record[key] === ''
+              );
+              if (incomplete.length) {
+                errors.push(`${id}: StrataScore tiene índice con matriz incompleta (${incomplete.join(', ')})`);
               }
             }
           }
 
-          if (record?.strata_index !== null && record?.strata_index !== undefined) {
-            const dimensions = [
-              'strata_origen',
-              'strata_mediacion',
-              'strata_soporte',
-              'strata_autonomia',
-              'strata_artwash'
-            ];
-            const incomplete = dimensions.filter(key =>
-              record[key] === null || record[key] === undefined || record[key] === ''
-            );
-            if (incomplete.length) {
-              errors.push(`${id}: StrataScore tiene índice con matriz incompleta (${incomplete.join(', ')})`);
-            }
+          if (errors.length) {
+            console.error(errors.join('\\n'));
+            process.exit(1);
           }
-        }
 
-        if (errors.length) {
-          console.error(errors.join('\n'));
-          process.exit(1);
-        }
-
-        console.log(`OK: ${archive.records.length} expedientes; ${ids.size} identificadores únicos.`);
-        NODE
+          console.log(`OK: ${archive.records.length} expedientes; ${ids.size} identificadores únicos.`);
+          NODE
