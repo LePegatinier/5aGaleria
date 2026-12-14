@@ -1,0 +1,31 @@
+name: Pegatinier AI Lab CI
+
+on:
+  pull_request:
+    paths:
+      - "pegatinier-ai-lab/**"
+      - ".github/workflows/ai-lab-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "pegatinier-ai-lab/**"
+      - ".github/workflows/ai-lab-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pegatinier-ai-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pegatinier-ai-lab/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest -q
