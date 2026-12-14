@@ -1,0 +1,2 @@
+image_path,source,record_id,group_id,class_label,split,rights_status,training_consent,attribution
+images/example_001.jpg,nicollage_kg,NKG-0001,WORK-0001,sticker,train,cleared,true,Nicollage_Kg
