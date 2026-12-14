@@ -141,10 +141,28 @@ def _xla_worker(index, args, frame, classes):
     return best
 
 
+def save_test_report(args, classes, y_true, y_pred):
+    from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+    report = {
+        "test_accuracy": float(accuracy_score(y_true, y_pred)),
+        "classification_report": classification_report(
+            y_true, y_pred, labels=list(range(len(classes))),
+            target_names=list(classes.keys()), output_dict=True, zero_division=0
+        ),
+        "confusion_matrix": confusion_matrix(
+            y_true, y_pred, labels=list(range(len(classes)))
+        ).tolist(),
+        "test_support": int(len(y_true)),
+        "human_review_required": True,
+    }
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "test_metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
 def save_checkpoint(model, args, classes, score):
     args.output_dir.mkdir(parents=True, exist_ok=True)
     torch.save({
-        "state_dict": model.state_dict(),
+        "state_dict": {key: value.detach().cpu() for key, value in model.state_dict().items()},
         "classes": list(classes.keys()),
         "input_size": 224,
         "architecture": "resnet18",
@@ -180,7 +198,7 @@ def main():
     unknown = set(present) - set(classes_list)
     if unknown:
         parser.error(f"Unknown classes in manifest: {sorted(unknown)}")
-    classes = {name: index for index, name in enumerate(classes_list)}
+    classes = {name: index for index, name in enumerate([name for name in classes_list if name in present])}
     if not {"train", "val", "test"}.issubset(set(frame.split)):
         parser.error("Manifest must contain train, val and test splits")
     if args.backend == "xla":
