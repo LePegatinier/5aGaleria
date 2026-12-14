@@ -1,0 +1,32 @@
+{
+  "taxonomy_version": "1.0.0",
+  "task": "single-label image classification",
+  "classes": [
+    "sticker",
+    "paste_up",
+    "stencil",
+    "graffiti",
+    "painting",
+    "intervention",
+    "cut_vinyl",
+    "attached_material",
+    "unknown"
+  ],
+  "source_label_mapping": {
+    "Sticker": "sticker",
+    "Paste-Up": "paste_up",
+    "Stencil": "stencil",
+    "Graffiti": "graffiti",
+    "Pintura": "painting",
+    "Pintada": "graffiti",
+    "Intervención": "intervention",
+    "Vinilo de corte": "cut_vinyl",
+    "Material adherido": "attached_material",
+    "Desconocida": "unknown"
+  },
+  "notes": [
+    "Labels are visual technique descriptors, not judgments of artistic quality.",
+    "Review source labels before mapping; do not infer missing labels from StrataScore.",
+    "Rare classes must meet the minimum sample threshold defined by the release evaluation."
+  ]
+}
