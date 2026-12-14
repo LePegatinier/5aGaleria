@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--image", required=True, type=Path)
-    parser.add_argument("--top-k", type=int, default=3)
+    parser.add_argument("--top-k", type=int, default=3)\n    parser.add_argument("--threshold", type=float, default=0.65)
     args = parser.parse_args()
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     classes = checkpoint["classes"]
@@ -36,7 +36,7 @@ def main():
         "status": "human_review_required",
         "model": "PEGATINIER AI LAB / ResNet18 baseline",
         "predictions": [{"class": classes[int(i)], "confidence": float(v)} for v, i in zip(values, indices)],
-        "warning": "Predictions are proposals, not verified facts or StrataScore certification."
+        "warning": "Predictions are proposals, not verified facts or StrataScore certification.",\n        "abstention_threshold": args.threshold
     }, indent=2))
 
 
